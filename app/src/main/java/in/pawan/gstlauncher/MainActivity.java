@@ -1,13 +1,21 @@
+
 package in.pawan.gstlauncher;
 
 import android.app.Activity;
 import android.os.Bundle;
-import android.content.Intent;
-import android.net.Uri;
-import android.content.ActivityNotFoundException;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.webkit.WebChromeClient;
+import android.webkit.WebSettings;
+import android.webkit.SslErrorHandler;
+import android.net.http.SslError;
+import android.webkit.WebResourceRequest;
+import android.util.Log;
 import android.widget.Toast;
 
 public class MainActivity extends Activity {
+
+    private WebView webView;
 
     private static final String GST_URL =
         "https://services.gst.gov.in/services/searchtp";
@@ -16,36 +24,69 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        openGSTWebsite();
-    }
+        webView = new WebView(this);
+        setContentView(webView);
 
-    private void openGSTWebsite() {
+        WebSettings settings = webView.getSettings();
+        settings.setJavaScriptEnabled(true);
+        settings.setDomStorageEnabled(true);
+        settings.setDatabaseEnabled(true);
+        settings.setLoadWithOverviewMode(true);
+        settings.setUseWideViewPort(true);
+        settings.setLoadsImagesAutomatically(true);
 
-        Intent intent = new Intent(
-            Intent.ACTION_VIEW,
-            Uri.parse(GST_URL)
-        );
+        webView.setWebChromeClient(new WebChromeClient());
 
-        intent.setPackage("com.android.chrome");
+        webView.setWebViewClient(new WebViewClient() {
 
-        try {
-            startActivity(intent);
+            @Override
+            public boolean shouldOverrideUrlLoading(
+                WebView view, WebResourceRequest request) {
+                return false;
+            }
 
-        } catch (ActivityNotFoundException e) {
+            @Override
+            public void onReceivedSslError(
+                WebView view,
+                SslErrorHandler handler,
+                SslError error) {
 
-            intent.setPackage(null);
+                handler.cancel();
 
-            try {
-                startActivity(intent);
-            } catch (ActivityNotFoundException ex) {
+                String details =
+                    "SSL Error: " + error.toString()
+                    + " Code: " + error.getPrimaryError()
+                    + " URL: " + error.getUrl();
+
+                Log.e("GST_SSL", details);
+
                 Toast.makeText(
-                    this,
-                    "No browser installed!",
+                    MainActivity.this,
+                    "GST SSL Error Code: "
+                        + error.getPrimaryError(),
                     Toast.LENGTH_LONG
                 ).show();
             }
-        }
+        });
 
-        finish();
+        webView.loadUrl(GST_URL);
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (webView != null && webView.canGoBack()) {
+            webView.goBack();
+        } else {
+            super.onBackPressed();
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (webView != null) {
+            webView.destroy();
+            webView = null;
+        }
+        super.onDestroy();
     }
 }
