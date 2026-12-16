@@ -44,7 +44,7 @@ public class MainActivity extends Activity {
             }
         });
         webView.setWebChromeClient(new WebChromeClient());
-        webView.loadUrl("https://services.gst.gov.in/services/searchtp");
+        webView.loadUrl("https://www.vishwamkathak.co.uk/");
     }
 
     @Override
